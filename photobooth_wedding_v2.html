@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Photobooth Mariage</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Lato:wght@300;400;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --gold:#C9A96E;--gold-l:#E8D5B0;--gold-d:#8B6914;
+  --cream:#FAF6F0;--deep:#1A1209;--mid:#4A3728;
+}
+body{background:var(--deep);font-family:'Lato',sans-serif;color:var(--cream);min-height:100vh;overflow-x:hidden;}
+.screen{display:none;min-height:100vh;flex-direction:column;align-items:center;justify-content:center;padding:2rem;}
+.screen.active{display:flex;}
+.divider{width:120px;height:1px;background:linear-gradient(to right,transparent,var(--gold),transparent);margin:1.2rem auto;}
+.ornament{font-size:1.8rem;color:var(--gold);letter-spacing:8px;margin-bottom:0.8rem;}
+.welcome-title{font-family:'Playfair Display',serif;font-size:clamp(2rem,6vw,4rem);color:var(--gold);line-height:1.1;margin-bottom:0.4rem;}
+.welcome-sub{font-family:'Playfair Display',serif;font-style:italic;font-size:clamp(0.9rem,2vw,1.3rem);color:var(--gold-l);margin-bottom:0.4rem;}
+.welcome-date{font-size:0.8rem;letter-spacing:4px;text-transform:uppercase;color:var(--gold-d);margin-bottom:2rem;}
+.btn-primary{background:var(--gold);color:var(--deep);border:none;padding:1.1rem 2.8rem;font-family:'Lato',sans-serif;font-size:0.95rem;font-weight:700;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:all .3s;border-radius:2px;}
+.btn-primary:hover{background:var(--gold-l);}
+.btn-secondary{background:transparent;color:var(--gold);border:1px solid var(--gold);padding:0.7rem 1.8rem;font-family:'Lato',sans-serif;font-size:0.8rem;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all .3s;border-radius:2px;}
+.btn-secondary:hover{background:rgba(201,169,110,0.1);}
+
+/* FORMAT PICKER */
+#screen-format{background:radial-gradient(ellipse at 30% 20%,#2A1F0E 0%,var(--deep) 60%);text-align:center;}
+.format-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1rem;width:min(520px,92vw);margin:1.5rem 0;}
+.format-card{background:#120D07;border:1px solid rgba(201,169,110,0.25);padding:1.2rem;cursor:pointer;transition:all .3s;border-radius:4px;text-align:center;}
+.format-card:hover,.format-card.selected{border-color:var(--gold);background:#1E1508;}
+.format-card.selected{box-shadow:0 0 0 2px var(--gold);}
+.format-preview{margin:0 auto 0.8rem;display:flex;align-items:center;justify-content:center;height:80px;gap:4px;}
+.format-name{font-family:'Playfair Display',serif;color:var(--gold);font-size:0.95rem;margin-bottom:0.2rem;}
+.format-desc{font-size:0.7rem;letter-spacing:1px;text-transform:uppercase;color:var(--gold-d);}
+.fp-rect{background:rgba(201,169,110,0.15);border:1px solid rgba(201,169,110,0.4);}
+.format-card.selected .fp-rect{background:rgba(201,169,110,0.3);}
+
+/* CAMERA */
+#screen-camera{background:#0A0704;padding:0;justify-content:flex-start;}
+.cam-header{width:100%;padding:0.8rem 1.2rem;display:flex;align-items:center;justify-content:space-between;background:rgba(26,18,9,0.95);z-index:10;}
+.cam-logo{font-family:'Playfair Display',serif;font-size:1rem;color:var(--gold);font-style:italic;}
+.cam-wrap{position:relative;width:100%;flex:1;overflow:hidden;background:#000;}
+video{width:100%;height:100%;object-fit:cover;display:block;transform:scaleX(-1);}
+.frame-overlay{position:absolute;inset:0;pointer-events:none;}
+.fc{position:absolute;width:44px;height:44px;border-color:var(--gold);border-style:solid;opacity:.8;}
+.fc.tl{top:16px;left:16px;border-width:2px 0 0 2px;}
+.fc.tr{top:16px;right:16px;border-width:2px 2px 0 0;}
+.fc.bl{bottom:16px;left:16px;border-width:0 0 2px 2px;}
+.fc.br{bottom:16px;right:16px;border-width:0 2px 2px 0;}
+.frame-top{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-family:'Playfair Display',serif;font-style:italic;font-size:1rem;color:var(--gold);opacity:.9;white-space:nowrap;text-shadow:0 0 16px rgba(0,0,0,.9);}
+.frame-bot{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);font-size:0.65rem;letter-spacing:3px;text-transform:uppercase;color:var(--gold-l);opacity:.8;white-space:nowrap;text-shadow:0 0 16px rgba(0,0,0,.9);}
+.countdown-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.3);font-family:'Playfair Display',serif;font-size:9rem;color:white;opacity:0;transition:opacity .15s;text-shadow:0 0 40px rgba(201,169,110,.8);}
+.countdown-overlay.visible{opacity:1;}
+.flash-overlay{position:absolute;inset:0;background:white;opacity:0;pointer-events:none;transition:opacity .08s;}
+.flash-overlay.flash{opacity:1;}
+.sequence-bar{position:absolute;top:0;left:0;right:0;height:4px;background:rgba(0,0,0,.5);}
+.sequence-dots{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px;}
+.sdot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--gold);background:transparent;transition:background .3s;}
+.sdot.done{background:var(--gold);}
+.sdot.active{background:rgba(201,169,110,.5);}
+.cam-footer{width:100%;padding:1.2rem;display:flex;align-items:center;justify-content:center;gap:2rem;background:rgba(26,18,9,.95);}
+.shutter-btn{width:68px;height:68px;border-radius:50%;background:var(--gold);border:3px solid var(--gold-l);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(201,169,110,.15);}
+.shutter-btn:active{transform:scale(.92);background:var(--gold-l);}
+.shutter-btn svg{width:26px;height:26px;fill:var(--deep);}
+.timer-opts{display:flex;gap:4px;}
+.topt{padding:.35rem .7rem;font-size:.75rem;background:transparent;border:1px solid rgba(201,169,110,.3);color:var(--gold-l);cursor:pointer;border-radius:2px;transition:all .2s;}
+.topt.active{background:var(--gold);color:var(--deep);border-color:var(--gold);font-weight:700;}
+
+/* PREVIEW */
+#screen-preview{background:radial-gradient(ellipse at 70% 80%,#2A1F0E 0%,var(--deep) 60%);}
+.preview-title{font-family:'Playfair Display',serif;font-size:1.6rem;color:var(--gold);margin-bottom:.4rem;}
+#composite-canvas{max-width:min(420px,90vw);height:auto;display:block;border:1px solid var(--gold);}
+.preview-actions{display:flex;gap:.8rem;flex-wrap:wrap;justify-content:center;margin-top:1.2rem;}
+.btn-print{background:var(--gold);color:var(--deep);border:none;padding:.9rem 2.2rem;font-family:'Lato',sans-serif;font-size:.9rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;cursor:pointer;border-radius:2px;transition:all .3s;}
+.btn-print:hover{background:var(--gold-l);}
+
+/* CONFIG */
+.config-panel{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:none;align-items:center;justify-content:center;}
+.config-panel.open{display:flex;}
+.config-box{background:#1A1209;border:1px solid var(--gold);padding:1.8rem;width:min(480px,92vw);max-height:80vh;overflow-y:auto;}
+.config-box h2{font-family:'Playfair Display',serif;color:var(--gold);margin-bottom:1.2rem;}
+.cf{margin-bottom:.9rem;}
+.cf label{display:block;font-size:.75rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold-d);margin-bottom:.35rem;}
+.cf input,.cf select{width:100%;background:#0A0704;border:1px solid rgba(201,169,110,.3);color:var(--cream);padding:.65rem .9rem;font-family:'Lato',sans-serif;font-size:.9rem;border-radius:2px;}
+.cf input:focus,.cf select:focus{outline:none;border-color:var(--gold);}
+canvas{display:none;}
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="screen-welcome" class="screen active">
+  <div class="ornament">✦ ✦ ✦</div>
+  <div class="welcome-title" id="couple-names">Léa & Thomas</div>
+  <div class="divider"></div>
+  <div class="welcome-sub">Immortalisez ce moment</div>
+  <div class="welcome-date" id="wedding-date">14 Juin 2025</div>
+  <button class="btn-primary" onclick="goFormat()">📸 &nbsp; Prendre une photo</button>
+  <div style="height:1.2rem"></div>
+  <button class="btn-secondary" onclick="openConfig()">⚙ Paramètres</button>
+</div>
+
+<!-- FORMAT PICKER -->
+<div id="screen-format" class="screen">
+  <div class="ornament" style="font-size:1.2rem;">✦</div>
+  <div class="welcome-title" style="font-size:2rem;">Choisissez votre format</div>
+  <div class="divider"></div>
+
+  <div class="format-grid">
+
+    <!-- FORMAT 1: Portrait classique -->
+    <div class="format-card selected" onclick="selectFormat('portrait',this)">
+      <div class="format-preview">
+        <div class="fp-rect" style="width:64px;height:80px;border-radius:2px;"></div>
+      </div>
+      <div class="format-name">Portrait</div>
+      <div class="format-desc">1 photo · 10×15 cm</div>
+    </div>
+
+    <!-- FORMAT 2: Duo paysage -->
+    <div class="format-card" onclick="selectFormat('duo',this)">
+      <div class="format-preview" style="flex-direction:column;gap:4px;">
+        <div class="fp-rect" style="width:90px;height:36px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:90px;height:36px;border-radius:2px;"></div>
+      </div>
+      <div class="format-name">Duo</div>
+      <div class="format-desc">2 photos · bande</div>
+    </div>
+
+    <!-- FORMAT 3: Strip photobooth -->
+    <div class="format-card" onclick="selectFormat('strip',this)">
+      <div class="format-preview" style="flex-direction:column;gap:3px;">
+        <div class="fp-rect" style="width:48px;height:28px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:48px;height:28px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:48px;height:28px;border-radius:2px;"></div>
+      </div>
+      <div class="format-name">Strip Classic</div>
+      <div class="format-desc">3 photos · défilé</div>
+    </div>
+
+    <!-- FORMAT 4: Mosaïque 4 -->
+    <div class="format-card" onclick="selectFormat('mosaic',this)">
+      <div class="format-preview" style="flex-wrap:wrap;width:80px;gap:4px;">
+        <div class="fp-rect" style="width:36px;height:45px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:36px;height:22px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:36px;height:22px;border-radius:2px;"></div>
+        <div class="fp-rect" style="width:36px;height:45px;border-radius:2px;"></div>
+      </div>
+      <div class="format-name">Mosaïque</div>
+      <div class="format-desc">4 photos · collage</div>
+    </div>
+
+  </div>
+
+  <button class="btn-primary" onclick="startSequence()">Continuer →</button>
+  <div style="height:.8rem"></div>
+  <button class="btn-secondary" onclick="goHome()">↩ Retour</button>
+</div>
+
+<!-- CAMERA -->
+<div id="screen-camera" class="screen">
+  <div class="cam-header">
+    <span class="cam-logo">Photobooth</span>
+    <div class="timer-opts">
+      <button class="topt active" onclick="setTimer(3,this)">3s</button>
+      <button class="topt" onclick="setTimer(5,this)">5s</button>
+      <button class="topt" onclick="setTimer(10,this)">10s</button>
+    </div>
+    <button class="btn-secondary" onclick="goHome()" style="padding:.35rem .8rem;font-size:.7rem;">✕</button>
+  </div>
+
+  <div class="cam-wrap">
+    <video id="video" autoplay playsinline></video>
+    <div class="frame-overlay">
+      <div class="fc tl"></div><div class="fc tr"></div>
+      <div class="fc bl"></div><div class="fc br"></div>
+      <div class="frame-top" id="frame-names-overlay">Léa & Thomas</div>
+      <div class="frame-bot" id="frame-date-overlay">14 Juin 2025</div>
+    </div>
+    <div class="sequence-dots" id="seq-dots"></div>
+    <div class="countdown-overlay" id="cd-overlay">3</div>
+    <div class="flash-overlay" id="flash-overlay"></div>
+  </div>
+
+  <canvas id="capture"></canvas>
+
+  <div class="cam-footer">
+    <div style="text-align:center;min-width:60px;">
+      <div style="font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--gold-d);" id="cam-status">Prêt</div>
+      <div style="font-size:.7rem;color:var(--gold);margin-top:2px;" id="cam-progress"></div>
+    </div>
+    <button class="shutter-btn" id="shutter-btn" onclick="takeNextPhoto()">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>
+    </button>
+    <button class="btn-secondary" onclick="flipCamera()" style="padding:.5rem .9rem;font-size:.75rem;">🔄</button>
+  </div>
+</div>
+
+<!-- PREVIEW -->
+<div id="screen-preview" class="screen">
+  <div class="preview-title">Votre photo</div>
+  <div class="welcome-sub">Satisfait(e) ?</div>
+  <div class="divider"></div>
+  <canvas id="composite-canvas" style="display:block;max-width:min(420px,90vw);height:auto;border:1px solid var(--gold);"></canvas>
+  <div class="preview-actions">
+    <button class="btn-print" onclick="printPhoto()">🖨 Imprimer</button>
+    <button class="btn-print" onclick="savePhoto()" style="background:transparent;border:1px solid var(--gold);color:var(--gold);">💾 Sauvegarder</button>
+    <button class="btn-secondary" onclick="retake()">↩ Reprendre</button>
+  </div>
+  <div style="height:.8rem"></div>
+  <button class="btn-secondary" onclick="goHome()">Accueil</button>
+</div>
+
+<!-- PRINTING -->
+<div id="screen-printing" class="screen" style="text-align:center;">
+  <div style="font-size:3.5rem;animation:pulse 1.5s infinite;">🖨</div>
+  <div class="preview-title" style="margin-top:1rem;">Impression en cours…</div>
+  <div class="welcome-sub">Votre photo arrive !</div>
+  <div class="divider"></div>
+  <button class="btn-secondary" onclick="goHome()" style="margin-top:1.5rem;">Retour à l'accueil</button>
+</div>
+
+<!-- CONFIG -->
+<div class="config-panel" id="config-panel">
+  <div class="config-box">
+    <h2>Personnalisation</h2>
+    <div class="cf"><label>Noms des mariés</label><input type="text" id="cfg-names" value="Léa & Thomas"></div>
+    <div class="cf"><label>Date du mariage</label><input type="text" id="cfg-date" value="14 Juin 2025"></div>
+    <div class="cf"><label>Cadre</label>
+      <select id="cfg-frame">
+        <option value="classic">Classique doré</option>
+        <option value="minimal">Minimaliste</option>
+        <option value="floral">Floral</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:.8rem;margin-top:1.2rem;">
+      <button class="btn-primary" onclick="saveConfig()">Enregistrer</button>
+      <button class="btn-secondary" onclick="closeConfig()">Annuler</button>
+    </div>
+  </div>
+</div>
+
+<style>@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}</style>
+
+<script>
+let stream=null, facingMode='user', timerDelay=3;
+let selectedFormat='portrait';
+let capturedFrames=[];
+let currentFrameIdx=0;
+let sequenceTotal=1;
+let isCapturing=false;
+
+const FORMATS={
+  portrait:{total:1,label:'Portrait',layout:'portrait'},
+  duo:{total:2,label:'Duo',layout:'duo'},
+  strip:{total:3,label:'Strip Classic',layout:'strip'},
+  mosaic:{total:4,label:'Mosaïque',layout:'mosaic'}
+};
+
+const config={names:'Léa & Thomas',date:'14 Juin 2025',frame:'classic'};
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goHome(){stopCamera();capturedFrames=[];currentFrameIdx=0;showScreen('screen-welcome');}
+function goFormat(){showScreen('screen-format');}
+
+function selectFormat(fmt,el){
+  selectedFormat=fmt;
+  document.querySelectorAll('.format-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function buildSeqDots(){
+  const el=document.getElementById('seq-dots');
+  el.innerHTML='';
+  for(let i=0;i<sequenceTotal;i++){
+    const d=document.createElement('div');
+    d.className='sdot';
+    d.id='dot-'+i;
+    el.appendChild(d);
+  }
+}
+function updateDots(){
+  for(let i=0;i<sequenceTotal;i++){
+    const d=document.getElementById('dot-'+i);
+    if(!d) continue;
+    d.className='sdot'+(i<currentFrameIdx?' done':i===currentFrameIdx?' active':'');
+  }
+}
+
+async function startSequence(){
+  const fmt=FORMATS[selectedFormat];
+  sequenceTotal=fmt.total;
+  capturedFrames=[];
+  currentFrameIdx=0;
+  showScreen('screen-camera');
+  buildSeqDots();
+  updateDots();
+  updateCamStatus();
+  await initCamera();
+}
+
+async function initCamera(){
+  try{
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode,width:{ideal:1920},height:{ideal:1080}},audio:false});
+    document.getElementById('video').srcObject=stream;
+  }catch(e){alert('Caméra inaccessible. Autorisez l\'accès.\n'+e.message);}
+}
+function stopCamera(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}}
+async function flipCamera(){facingMode=facingMode==='user'?'environment':'user';await initCamera();}
+function setTimer(v,btn){timerDelay=v;document.querySelectorAll('.topt').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+
+function updateCamStatus(){
+  const total=sequenceTotal;
+  const cur=currentFrameIdx+1;
+  document.getElementById('cam-status').textContent=total>1?`Photo ${cur}/${total}`:'Prêt';
+  document.getElementById('cam-progress').textContent=total>1?'↓ prochain auto':'';
+}
+
+function takeNextPhoto(){
+  if(isCapturing) return;
+  isCapturing=true;
+  const btn=document.getElementById('shutter-btn');
+  btn.disabled=true;
+  runCountdown(()=>{
+    snapFrame();
+    btn.disabled=false;
+    isCapturing=false;
+  });
+}
+
+function runCountdown(cb){
+  let count=timerDelay;
+  const overlay=document.getElementById('cd-overlay');
+  const status=document.getElementById('cam-status');
+  overlay.textContent=count;
+  overlay.classList.add('visible');
+  const iv=setInterval(()=>{
+    count--;
+    if(count>0){overlay.textContent=count;}
+    else{clearInterval(iv);overlay.classList.remove('visible');cb();}
+  },1000);
+}
+
+function snapFrame(){
+  const flash=document.getElementById('flash-overlay');
+  flash.style.opacity='1';
+  setTimeout(()=>flash.style.opacity='0',120);
+
+  const video=document.getElementById('video');
+  const canvas=document.getElementById('capture');
+  const W=video.videoWidth||1280, H=video.videoHeight||720;
+  canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  ctx.save(); ctx.scale(-1,1); ctx.drawImage(video,-W,0,W,H); ctx.restore();
+  renderFrameOverlay(ctx,W,H);
+
+  capturedFrames.push(canvas.toDataURL('image/jpeg',0.92));
+  currentFrameIdx++;
+  updateDots();
+
+  if(currentFrameIdx<sequenceTotal){
+    updateCamStatus();
+    setTimeout(()=>{
+      if(currentFrameIdx<sequenceTotal) autoNext();
+    },4000);
+  } else {
+    stopCamera();
+    buildComposite();
+  }
+}
+
+function autoNext(){
+  if(isCapturing||currentFrameIdx>=sequenceTotal) return;
+  isCapturing=true;
+  const btn=document.getElementById('shutter-btn');
+  btn.disabled=true;
+  runCountdown(()=>{
+    snapFrame();
+    btn.disabled=false;
+    isCapturing=false;
+  });
+}
+
+function renderFrameOverlay(ctx,W,H){
+  const style=config.frame;
+  if(style==='classic'||style==='floral'){
+    const bw=Math.max(W,H)*0.016;
+    ctx.strokeStyle='#C9A96E'; ctx.lineWidth=bw;
+    ctx.strokeRect(bw/2,bw/2,W-bw,H-bw);
+    const io=bw*2.2;
+    ctx.strokeStyle='rgba(201,169,110,.35)'; ctx.lineWidth=1;
+    ctx.strokeRect(io,io,W-io*2,H-io*2);
+    const cs=Math.min(W,H)*0.055, co=bw*1.4;
+    ctx.strokeStyle='#C9A96E'; ctx.lineWidth=bw*0.5;
+    [[co,co,1,1],[W-co,co,-1,1],[co,H-co,1,-1],[W-co,H-co,-1,-1]].forEach(([x,y,sx,sy])=>{
+      ctx.beginPath(); ctx.moveTo(x,y+cs*sy); ctx.lineTo(x,y); ctx.lineTo(x+cs*sx,y); ctx.stroke();
+    });
+  }
+  const bH=H*0.1;
+  const g1=ctx.createLinearGradient(0,H-bH,0,H);
+  g1.addColorStop(0,'rgba(26,18,9,0)'); g1.addColorStop(1,'rgba(26,18,9,.85)');
+  ctx.fillStyle=g1; ctx.fillRect(0,H-bH,W,bH);
+  const g2=ctx.createLinearGradient(0,0,0,bH*.75);
+  g2.addColorStop(0,'rgba(26,18,9,.65)'); g2.addColorStop(1,'rgba(26,18,9,0)');
+  ctx.fillStyle=g2; ctx.fillRect(0,0,W,bH*.75);
+  ctx.textAlign='center';
+  ctx.fillStyle='#C9A96E';
+  ctx.font=`italic ${H*.038}px Georgia,serif`;
+  ctx.shadowColor='rgba(0,0,0,.9)'; ctx.shadowBlur=8;
+  ctx.fillText(config.names,W/2,H*.06);
+  ctx.fillStyle='#E8D5B0';
+  ctx.font=`${H*.019}px Georgia,serif`;
+  ctx.fillText(config.date.toUpperCase(),W/2,H-.025*H);
+  ctx.shadowBlur=0;
+  if(style==='floral'){
+    const fl=['✿','❀','✾','❁'];
+    ctx.font=`${H*.028}px serif`; ctx.fillStyle='rgba(201,169,110,.55)';
+    [[W*.08,H*.11],[W*.92,H*.11],[W*.08,H*.89],[W*.92,H*.89]].forEach(([x,y],i)=>ctx.fillText(fl[i],x,y));
+  }
+}
+
+async function buildComposite(){
+  const cc=document.getElementById('composite-canvas');
+  const layout=FORMATS[selectedFormat].layout;
+  const imgs=await Promise.all(capturedFrames.map(src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.src=src;})));
+
+  if(layout==='portrait'){
+    cc.width=imgs[0].width; cc.height=imgs[0].height;
+    cc.getContext('2d').drawImage(imgs[0],0,0);
+  } else if(layout==='duo'){
+    const W=imgs[0].width, H=imgs[0].height;
+    const pad=20, gap=12;
+    cc.width=W+pad*2; cc.height=H*2+gap+pad*2;
+    const ctx=cc.getContext('2d');
+    ctx.fillStyle='#1A1209'; ctx.fillRect(0,0,cc.width,cc.height);
+    ctx.drawImage(imgs[0],pad,pad,W,H);
+    ctx.drawImage(imgs[1]||imgs[0],pad,pad+H+gap,W,H);
+    drawCompositeDecor(ctx,cc.width,cc.height);
+  } else if(layout==='strip'){
+    const W=imgs[0].width, H=imgs[0].height;
+    const pad=24, gap=10;
+    cc.width=W+pad*2; cc.height=H*3+gap*2+pad*2;
+    const ctx=cc.getContext('2d');
+    ctx.fillStyle='#1A1209'; ctx.fillRect(0,0,cc.width,cc.height);
+    for(let i=0;i<3;i++) ctx.drawImage(imgs[i]||imgs[0],pad,pad+i*(H+gap),W,H);
+    drawCompositeDecor(ctx,cc.width,cc.height);
+  } else if(layout==='mosaic'){
+    const W=imgs[0].width, H=imgs[0].height;
+    const pad=24, gap=10;
+    const col1w=Math.round(W*0.55), col2w=W-col1w;
+    const row1h=Math.round(H*0.6), row2h=H-row1h;
+    cc.width=W+pad*2; cc.height=H+pad*2;
+    const ctx=cc.getContext('2d');
+    ctx.fillStyle='#1A1209'; ctx.fillRect(0,0,cc.width,cc.height);
+    ctx.drawImage(imgs[0]||imgs[0], 0,0,imgs[0].width,imgs[0].height, pad,pad, col1w, H);
+    ctx.drawImage(imgs[1]||imgs[0], 0,0,imgs[1]?.width||W,imgs[1]?.height||H, pad+col1w+gap,pad, col2w-gap, row1h);
+    ctx.drawImage(imgs[2]||imgs[0], 0,0,imgs[2]?.width||W,imgs[2]?.height||H, pad+col1w+gap,pad+row1h+gap, col2w-gap, row2h-gap);
+    ctx.drawImage(imgs[3]||imgs[0], 0,0,imgs[3]?.width||W,imgs[3]?.height||H, pad+col1w+gap,pad+row1h+gap, col2w-gap, row2h-gap);
+    drawCompositeDecor(ctx,cc.width,cc.height);
+  }
+
+  showScreen('screen-preview');
+}
+
+function drawCompositeDecor(ctx,W,H){
+  ctx.strokeStyle='rgba(201,169,110,.4)'; ctx.lineWidth=1;
+  ctx.strokeRect(8,8,W-16,H-16);
+  ctx.textAlign='center'; ctx.fillStyle='rgba(201,169,110,.6)';
+  ctx.font=`italic ${14}px Georgia,serif`;
+  ctx.fillText(config.names+'  ·  '+config.date, W/2, H-10);
+}
+
+function retake(){capturedFrames=[];currentFrameIdx=0;showScreen('screen-format');}
+
+function printPhoto(){
+  const cc=document.getElementById('composite-canvas');
+  const data=cc.toDataURL('image/jpeg',.95);
+  const pw=window.open('','_blank');
+  pw.document.write(`<!DOCTYPE html><html><head><title>Photobooth</title><style>
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;}
+    img{max-width:10cm;width:10cm;height:auto;display:block;}
+    @media print{@page{size:10cm 15cm;margin:0;}body{margin:0;}img{width:10cm;height:15cm;object-fit:cover;}}
+  </style></head><body><img src="${data}" onload="window.print();window.close();"></body></html>`);
+  pw.document.close();
+  showScreen('screen-printing');
+  setTimeout(goHome,4000);
+}
+
+function savePhoto(){
+  const cc=document.getElementById('composite-canvas');
+  const a=document.createElement('a');
+  a.href=cc.toDataURL('image/jpeg',.95);
+  a.download=`photobooth-${config.names.replace(/\s/g,'-')}-${Date.now()}.jpg`;
+  a.click();
+}
+
+function openConfig(){
+  document.getElementById('cfg-names').value=config.names;
+  document.getElementById('cfg-date').value=config.date;
+  document.getElementById('cfg-frame').value=config.frame;
+  document.getElementById('config-panel').classList.add('open');
+}
+function closeConfig(){document.getElementById('config-panel').classList.remove('open');}
+function saveConfig(){
+  config.names=document.getElementById('cfg-names').value;
+  config.date=document.getElementById('cfg-date').value;
+  config.frame=document.getElementById('cfg-frame').value;
+  document.getElementById('couple-names').textContent=config.names;
+  document.getElementById('wedding-date').textContent=config.date;
+  document.getElementById('frame-names-overlay').textContent=config.names;
+  document.getElementById('frame-date-overlay').textContent=config.date;
+  closeConfig();
+}
+</script>
+</body>
+</html>
